@@ -1,0 +1,14 @@
+# Airflow Connection Configuration
+# This file contains the connection details for the PostgreSQL database
+# Add this connection in Airflow Web UI under Admin -> Connections
+
+Connection ID: pharma_postgres
+Connection Type: Postgres
+Host: postgres
+Schema: pharma_chain
+Login: admin
+Password: admin123
+Port: 5432
+
+# Alternative: You can also add the connection via Airflow CLI:
+# airflow connections add pharma_postgres --conn-type postgres --conn-host postgres --conn-schema pharma_chain --conn-login admin --conn-password admin123 --conn-port 5432

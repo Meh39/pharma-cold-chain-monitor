@@ -1,0 +1,2 @@
+[2025-11-13T10:11:03.445+0000] {taskinstance.py:1149} INFO - Dependencies not met for <TaskInstance: pharma_data_ingestion.ingest_gps_data scheduled__2025-11-13T09:10:04.535020+00:00 [failed]>, dependency 'Task Instance State' FAILED: Task is in the 'failed' state.
+[2025-11-13T10:11:07.052+0000] {local_task_job_runner.py:154} INFO - Task is not able to be run

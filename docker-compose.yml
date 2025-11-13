@@ -1,0 +1,144 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: pharma_postgres
+    environment:
+      POSTGRES_DB: pharma_chain
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    networks:
+      - pharma_network
+
+  adminer:
+    image: adminer:latest
+    container_name: pharma_adminer
+    ports:
+      - "8080:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    depends_on:
+      - postgres
+    networks:
+      - pharma_network
+
+  airflow_postgres:
+    image: postgres:15
+    container_name: airflow_postgres
+    environment:
+      POSTGRES_DB: airflow_db
+      POSTGRES_USER: airflow_user
+      POSTGRES_PASSWORD: airflow_pass
+    ports:
+      - "5433:5432"
+    volumes:
+      - airflow_postgres_data:/var/lib/postgresql/data
+    networks:
+      - pharma_network
+
+  airflow_redis:
+    image: redis:7-alpine
+    container_name: airflow_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - pharma_network
+
+  airflow_webserver:
+    image: apache/airflow:2.7.3
+    container_name: airflow_webserver
+    depends_on:
+      - airflow_postgres
+      - airflow_redis
+    environment:
+      AIRFLOW__CORE__EXECUTOR: CeleryExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow_user:airflow_pass@airflow_postgres:5432/airflow_db
+      AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://airflow_user:airflow_pass@airflow_postgres:5432/airflow_db
+      AIRFLOW__CELERY__BROKER_URL: redis://:@airflow_redis:6379/0
+      AIRFLOW__CORE__FERNET_KEY: ''
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW__API__AUTH_BACKEND: 'airflow.api.auth.backend.basic_auth'
+      AIRFLOW__WEBSERVER__WEB_SERVER_MASTER_TIMEOUT: '300'
+      AIRFLOW__WEBSERVER__WEB_SERVER_WORKER_TIMEOUT: '300'
+      AIRFLOW_UID: '50000'
+      _PIP_ADDITIONAL_REQUIREMENTS: ${_PIP_ADDITIONAL_REQUIREMENTS:-}
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+      - ./airflow/plugins:/opt/airflow/plugins
+      - ./staging:/opt/airflow/staging
+      - ./anomaly_detection:/opt/airflow/anomaly_detection
+    ports:
+      - "8081:8080"
+    command: webserver
+    networks:
+      - pharma_network
+
+  airflow_scheduler:
+    image: apache/airflow:2.7.3
+    container_name: airflow_scheduler
+    depends_on:
+      - airflow_postgres
+      - airflow_redis
+    environment:
+      AIRFLOW__CORE__EXECUTOR: CeleryExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow_user:airflow_pass@airflow_postgres:5432/airflow_db
+      AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://airflow_user:airflow_pass@airflow_postgres:5432/airflow_db
+      AIRFLOW__CELERY__BROKER_URL: redis://:@airflow_redis:6379/0
+      AIRFLOW__CORE__FERNET_KEY: ''
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW__API__AUTH_BACKEND: 'airflow.api.auth.backend.basic_auth'
+      AIRFLOW_UID: '50000'
+      _PIP_ADDITIONAL_REQUIREMENTS: ${_PIP_ADDITIONAL_REQUIREMENTS:-}
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+      - ./airflow/plugins:/opt/airflow/plugins
+      - ./staging:/opt/airflow/staging
+      - ./anomaly_detection:/opt/airflow/anomaly_detection
+    command: scheduler
+    networks:
+      - pharma_network
+
+  airflow_worker:
+    image: apache/airflow:2.7.3
+    container_name: airflow_worker
+    depends_on:
+      - airflow_postgres
+      - airflow_redis
+    environment:
+      AIRFLOW__CORE__EXECUTOR: CeleryExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow_user:airflow_pass@airflow_postgres:5432/airflow_db
+      AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://airflow_user:airflow_pass@airflow_postgres:5432/airflow_db
+      AIRFLOW__CELERY__BROKER_URL: redis://:@airflow_redis:6379/0
+      AIRFLOW__CORE__FERNET_KEY: ''
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW__API__AUTH_BACKEND: 'airflow.api.auth.backend.basic_auth'
+      AIRFLOW_UID: '50000'
+      _PIP_ADDITIONAL_REQUIREMENTS: ${_PIP_ADDITIONAL_REQUIREMENTS:-}
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+      - ./airflow/plugins:/opt/airflow/plugins
+      - ./staging:/opt/airflow/staging
+      - ./anomaly_detection:/opt/airflow/anomaly_detection
+    command: celery worker
+    networks:
+      - pharma_network
+
+volumes:
+  postgres_data:
+  airflow_postgres_data:
+
+networks:
+  pharma_network:
+    driver: bridge
